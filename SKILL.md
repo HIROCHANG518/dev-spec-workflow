@@ -1,140 +1,37 @@
 ---
 name: dev-spec-workflow
-description: Codespec — enforces disciplined software development workflow integrating Software Company multi-role collaboration, SuperPowers TDD/debugging/branch management, Karpathy behavioral guidelines, and Matt Pocock ADR/shared-language/architecture-review. Use this skill when building any feature, fixing bugs, refactoring, or writing production code. Triggers on coding tasks that require TDD, architecture design, debugging, or code review. Do NOT use for throwaway prototypes, README edits, or trivial non-code changes.
-agent_created: true
+description: 按风险规划、实现和验证软件变更。用于开发功能、排查缺陷、重构、代码审查、发布核验及跨设备续做。纯讨论时只分析，不自动实施。
+metadata:
+  short-description: Codespec V3 开发规范
+  version: "3.0"
+  updated: "2026-12-17"
 ---
 
-# Codespec — 软件开发工作流约束
+# Codespec V3
 
-## Overview
+先弄清用户要完成的事、哪些行为必须保留、什么证据算完成。读项目的 AGENTS.md 和与本次决策有关的实现，复用已有设计和验收条件。工具与模型可以变化，交付标准由真实行为决定。
 
-This skill enforces a rigorous, four-source development discipline. It should be loaded at the start of any coding session and treated as mandatory — not suggestions. The full specification lives in `references/DEV_SPEC.md`.
+## 按影响选择流程
 
-**Four integrated sources:**
+| 影响 | 如何推进 | 完成证据 |
+| --- | --- | --- |
+| 局部且可逆 | 直接完成，说明必要假设 | 最小相关检查，文档检查一致性与链接 |
+| 改变交互、接口或模块 | 简述计划、边界和验收条件，按可验证的小步实施 | 正常路径、失败路径及相邻功能回归 |
+| 涉及权限、隐私、迁移、生产或跨模块架构 | 先查当前状态，确认授权和风险，分阶段验证并准备恢复办法 | 差异审查、关键回归、目标环境验证与恢复证据 |
 
-| Source | Provides |
-|--------|----------|
-| Software Company (software-company) | Multi-role collaboration: PM → Architect → Engineer → QA |
-| SuperPowers | TDD iron law, systematic debugging 4-step, branch finishing |
-| Karpathy Guidelines | Think first, simplicity first, surgical changes, goal-driven execution |
-| Matt Pocock | CONTEXT.md glossary, ADR decisions, periodic architecture review |
+按实际影响升级流程。一行默认路由也可能影响所有新用户。无需为小改动强制建分支、写长计划、启动多代理或反复确认。
 
-## When to Use
+## 每次都做的判断
 
-Load this skill whenever the task involves:
+1. 区分咨询、实施和发布。用已有授权推进普通可逆选择。仅在重大产品取舍、外部成本、权限或不可逆后果仍有缺口时询问。
+2. 列清本次改变和必须保留的行为。用户修正要求后同步更新验收条件。保护已有改动，控制差异范围。
+3. 故障先找可观察的失败信号，验证原因。核心逻辑和缺陷优先用先失败、再通过的回归测试。证据不足时换调查方法，避免猜改和固定轮数停止。
+4. 交付前按影响复核实际差异与运行结果。明确区分实现、本地验证、远端提交和正式环境验证。中断时记录可继续的版本和下一步。
 
-- Building a new feature or application
-- Fixing a bug (apply systematic debugging)
-- Refactoring or modifying existing code
-- Designing system architecture
-- Writing production-quality code
+## 按需读取
 
-Skip for: throwaway prototypes, README edits, simple configuration changes, or purely conversational tasks.
-
-## Core Workflow (5 Phases)
-
-```
-Phase 1: Requirements → Phase 2: Architecture → Phase 3: TDD Implementation → Phase 4: QA Verification → Phase 5: Branch Finish
-```
-
-### Phase 1 — Requirements (Product Manager)
-- Write PRD with user stories, P0/P1/P2 priorities, UI mockups, and open questions
-- GATE: all open questions resolved before proceeding
-
-### Phase 2 — Architecture (Architect)
-- Output: approach + file list + class diagrams + sequence diagrams + task list (ordered, with dependencies) + dependency list + shared conventions
-- GATE: all pending clarifications resolved
-
-### Phase 3 — TDD Implementation (Engineer)
-
-**Iron Law: NO PRODUCTION CODE WITHOUT A FAILING TEST FIRST.**
-
-Apply Karpathy behavioral constraints during coding:
-
-1. **Think Before Coding** — State assumptions explicitly. If uncertain, stop and ask. Present multiple interpretations and tradeoffs. Don't silently guess.
-2. **Simplicity First** — Minimum code that solves the problem. No unrequested features, no speculative abstractions, no error handling for impossible scenarios. If 200 lines could be 50, rewrite.
-3. **Surgical Changes** — Touch only what you must. Don't "improve" adjacent code. Don't refactor unbroken things. Match existing style. Every changed line must trace to the user's request.
-4. **Goal-Driven Execution** — Transform commands into verifiable goals with explicit verify points. "Add validation" → "Write tests for invalid inputs, make them pass." "Fix bug" → "Write reproduction test, make it pass."
-
-**Red-Green-Refactor cycle per task:**
-1. 🔴 RED — Write minimal failing test
-2. ✅ Verify RED — Confirm failure is correct (missing feature, not syntax error)
-3. 🟢 GREEN — Write minimal code to pass
-4. ✅ Verify GREEN — Full test suite passes
-5. 🔵 REFACTOR — Remove duplication, improve names (keep green)
-
-**Global consistency review** after all files complete → IS_PASS: YES/NO (max 2 retries).
-
-### Phase 4 — QA Verification (QA Engineer)
-- Write tests for core modules
-- **Smart routing**: source bug → back to engineer / test bug → fix yourself / all pass → done
-- Max 2 test rounds
-
-### Phase 5 — Branch Finish
-- Confirm all tests pass
-- Choose: merge locally / push+PR / keep / discard
-
-## Systematic Debugging
-
-**Hard gate: No fix code until root cause is identified.**
-
-**Standard flow (4-step):** Root cause → Pattern analysis → Hypothesis + verification → Fix + regression
-
-**Hard bug upgrade (6-phase Matt Pocock /diagnose):**
-1. Build feedback loop (fast, deterministic pass/fail signal — this is the skill)
-2. Reproduce
-3. Hypothesise (3-5 ranked, each falsifiable)
-4. Instrument (one variable at a time, tagged debug logs)
-5. Fix + regression test (write test before fix)
-6. Cleanup + post-mortem
-
-Trigger the 6-phase upgrade when: hard to reproduce, performance regression, cross-module coupling, or standard 4-step doesn't find the root cause.
-
-## Architecture & Shared Language (Matt Pocock)
-
-### CONTEXT.md — Project Glossary
-- Location: project root `CONTEXT.md`
-- Purpose: pure glossary, no implementation details, no specs
-- Create lazily when first term is crystallized
-- Update whenever fuzzy or overloaded terms appear
-
-### ADR — Architecture Decision Records
-- Location: `docs/adr/NNNN-short-name.md`
-- Create only when: hard to reverse + surprising without context + genuine trade-off
-- Format: Status → Background → Decision → Alternatives → Consequences
-
-### Periodic Architecture Review
-- Trigger: after completing a Phase or accumulating 10+ files
-- Goal: deepen shallow modules (more behavior behind smaller interfaces)
-- Use deletion test: would deleting this module concentrate complexity or just move it?
-
-## Document Conventions
-
-| Type | Path |
-|------|------|
-| Product plan | `PLAN_v4.md` (product-level only) |
-| Glossary | `CONTEXT.md` |
-| PRD | `docs/prd/YYYY-MM-DD-feature.md` |
-| Architecture | `docs/arch/YYYY-MM-DD-feature-arch.md` |
-| Implementation plan | `docs/plans/YYYY-MM-DD-feature-plan.md` |
-| ADR | `docs/adr/NNNN-decision-name.md` |
-
-**Rule:** Technical/engineering docs live outside the product plan document.
-
-## Prohibited
-
-- ❌ Writing code before a failing test (TDD iron law)
-- ❌ Fixing bugs without root cause analysis
-- ❌ Skipping commit hooks (`--no-verify`)
-- ❌ Over-engineering — 200-line solutions for 50-line problems (Karpathy)
-- ❌ "Improving" adjacent code during targeted fixes (Karpathy surgical)
-- ❌ Silent guessing when uncertain — stop and ask (Karpathy think-first)
-- ❌ Multi-step tasks without declared verify points (Karpathy goal-driven)
-- ❌ Fuzzy terms without checking CONTEXT.md (Matt Pocock)
-- ❌ Irreversible architecture decisions without ADR (Matt Pocock)
-- ❌ Skipping global consistency review before delivery
-
-## References
-
-- Full specification: `references/DEV_SPEC.md` — contains all detailed constraints, examples, and anti-patterns
-- Load `references/DEV_SPEC.md` when detailed workflow rules, debugging procedures, or Phase 0 special rules are needed
+- [实施与协作](references/DEV_SPEC.md)适用于规划、分工、审查和交接。
+- [验证与调试](references/TESTING.md)用于选择测试、评估证据或定位失败。
+- [产品与体验](references/PRODUCT_UX.md)用于入口、页面状态和交互变更。
+- [版本管理与发布](references/GIT_WORKFLOW.md)用于 Git 操作、上线和回滚。
+- [版本沿革](references/LEGACY.md)与[变更记录](CHANGELOG.md)供追溯。旧规则不自动生效。
